@@ -23,9 +23,11 @@ export interface StockQuote {
   change1W: number | null;
   change1M: number | null;
   volume: number | null;
+  avgVolume10D: number | null;
   avgVolume30D: number | null;
   dollarVolume: number | null;
   avgDollarVolume: number | null;
+  weekDollarVolume: number | null;
   marketCap: number | null;
   adrPct: number | null;
 }

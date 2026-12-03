@@ -10,7 +10,10 @@ import type {
 } from "./types";
 
 export const BASE_MARKET_CAP_FLOOR = 100_000_000;
-export const BASE_DOLLAR_VOL_FLOOR = 20_000_000;
+export const BASE_PRICE_FLOOR = 5;
+export const BASE_AVG_VOL_10D_FLOOR = 500_000;
+export const BASE_WEEK_DOLLAR_VOL_FLOOR = 50_000_000;
+export const ALLOWED_EXCHANGES = new Set(["NYSE", "NASDAQ"]);
 
 export function median(values: number[]): number | null {
   const clean = values.filter((v) => Number.isFinite(v)).sort((a, b) => a - b);
@@ -39,11 +42,16 @@ export function getThemeTimeframeValue(
 }
 
 export function passesEligibility(quote: StockQuote, liquidityFloor: LiquidityFloor): boolean {
-  if (!Number.isFinite(quote.price) || quote.price <= 0) return false;
-  if (quote.marketCap !== null && quote.marketCap < BASE_MARKET_CAP_FLOOR) return false;
-  const effectiveDollarFloor = Math.max(BASE_DOLLAR_VOL_FLOOR, liquidityFloor);
-  const dvol = quote.avgDollarVolume ?? quote.dollarVolume ?? 0;
-  return dvol >= effectiveDollarFloor;
+  if (!Number.isFinite(quote.price) || quote.price < BASE_PRICE_FLOOR) return false;
+  if (!ALLOWED_EXCHANGES.has(quote.exchange)) return false;
+  if (quote.marketCap === null || quote.marketCap < BASE_MARKET_CAP_FLOOR) return false;
+  if (quote.avgVolume10D === null || quote.avgVolume10D <= BASE_AVG_VOL_10D_FLOOR) return false;
+  if (quote.weekDollarVolume === null || quote.weekDollarVolume <= BASE_WEEK_DOLLAR_VOL_FLOOR) return false;
+  if (liquidityFloor > 0) {
+    const dvol = quote.avgDollarVolume ?? quote.dollarVolume ?? 0;
+    if (dvol < liquidityFloor) return false;
+  }
+  return true;
 }
 
 export function buildThemeSummaries(

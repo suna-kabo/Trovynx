@@ -18,9 +18,11 @@ function makeQuote(overrides: Partial<StockQuote> & { ticker: string }): StockQu
     change1W: overrides.change1W ?? 4.0,
     change1M: overrides.change1M ?? 10.0,
     volume: overrides.volume ?? 2_000_000,
+    avgVolume10D: overrides.avgVolume10D ?? 2_000_000,
     avgVolume30D: overrides.avgVolume30D ?? 2_000_000,
     dollarVolume: overrides.dollarVolume ?? 200_000_000,
     avgDollarVolume: overrides.avgDollarVolume ?? 200_000_000,
+    weekDollarVolume: overrides.weekDollarVolume ?? 1_000_000_000,
     marketCap: overrides.marketCap ?? 10_000_000_000,
     adrPct: overrides.adrPct ?? 4.5,
   };
@@ -35,16 +37,22 @@ describe("median", () => {
 });
 
 describe("passesEligibility", () => {
-  it("enforces market cap and dollar volume floors", () => {
+  it("enforces all 6 base scanner rules plus UI liquidity floors", () => {
     const liquid = makeQuote({ ticker: "NVDA", avgDollarVolume: 600_000_000 });
     const mid = makeQuote({ ticker: "IONQ", avgDollarVolume: 80_000_000 });
-    const tiny = makeQuote({ ticker: "TINY", avgDollarVolume: 5_000_000 });
+    const lowPrice = makeQuote({ ticker: "PENNY", price: 4.5 });
+    const lowVol10D = makeQuote({ ticker: "THIN", avgVolume10D: 400_000 });
+    const lowWeekDvol = makeQuote({ ticker: "QUIET", weekDollarVolume: 40_000_000 });
+    const otcStock = makeQuote({ ticker: "OTCX", exchange: "OTC" });
 
     expect(passesEligibility(liquid, 0)).toBe(true);
     expect(passesEligibility(liquid, 500_000_000)).toBe(true);
     expect(passesEligibility(mid, 50_000_000)).toBe(true);
     expect(passesEligibility(mid, 100_000_000)).toBe(false);
-    expect(passesEligibility(tiny, 0)).toBe(false);
+    expect(passesEligibility(lowPrice, 0)).toBe(false);
+    expect(passesEligibility(lowVol10D, 0)).toBe(false);
+    expect(passesEligibility(lowWeekDvol, 0)).toBe(false);
+    expect(passesEligibility(otcStock, 0)).toBe(false);
   });
 });
 
