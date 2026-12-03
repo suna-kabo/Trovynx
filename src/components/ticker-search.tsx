@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { MarketSnapshot, ThemeDefinition, ThemeSummary, Timeframe } from "@/lib/types";
 import { searchTickers } from "@/lib/market-math";
+import { getThemeDisplayName, THEME_NAMES_ZH, UI_COPY, type Locale } from "@/lib/i18n";
 import { cn, formatPct, formatPrice } from "@/lib/utils";
 
 interface TickerSearchProps {
@@ -12,6 +13,7 @@ interface TickerSearchProps {
   summaries: ThemeSummary[];
   snapshot: MarketSnapshot;
   timeframe: Timeframe;
+  locale: Locale;
   includeBiotech: boolean;
   onJumpToTheme: (themeId: string, ticker?: string) => void;
 }
@@ -23,11 +25,13 @@ export function TickerSearch({
   summaries,
   snapshot,
   timeframe,
+  locale,
   includeBiotech,
   onJumpToTheme,
 }: TickerSearchProps) {
   const [query, setQuery] = useState("");
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const copy = UI_COPY[locale];
 
   useEffect(() => {
     if (open) {
@@ -53,7 +57,13 @@ export function TickerSearch({
   const themeHits = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return summaries.slice(0, 8);
-    return summaries.filter((s) => s.name.toLowerCase().includes(q)).slice(0, 6);
+    return summaries
+      .filter((s) => {
+        const enMatch = s.name.toLowerCase().includes(q);
+        const zhName = (THEME_NAMES_ZH[s.id] ?? "").toLowerCase();
+        return enMatch || zhName.includes(q);
+      })
+      .slice(0, 6);
   }, [query, summaries]);
 
   if (!open) return null;
@@ -99,7 +109,7 @@ export function TickerSearch({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={handleKeySubmit}
-            placeholder="Jump to ticker, company, or theme..."
+            placeholder={copy.searchPlaceholder}
             className="w-full bg-transparent text-[15px] text-[#eef1f7] placeholder-[#5b6375] focus:outline-none"
           />
           <span className="ml-3 shrink-0 font-mono text-[11px] text-[#5b6375]">ESC</span>
@@ -109,7 +119,7 @@ export function TickerSearch({
           {query.trim().length > 0 && tickerHits.length > 0 && (
             <div className="mb-2">
               <div className="px-2.5 py-1.5 text-[11px] font-medium uppercase tracking-[0.06em] text-[#5b6375]">
-                Stocks
+                {copy.stocksGroup}
               </div>
               <div className="space-y-1">
                 {tickerHits.map((hit) => {
@@ -154,7 +164,7 @@ export function TickerSearch({
                               }}
                               className="flex items-center gap-2 rounded-md border border-white/[0.08] bg-[#151821] px-2.5 py-1 text-[12px] text-[#c5ccda] transition-colors duration-150 hover:border-white/[0.18] hover:text-[#eef1f7]"
                             >
-                              <span>{t.name}</span>
+                              <span>{getThemeDisplayName(t.id, t.name, locale)}</span>
                               <span
                                 className={cn(
                                   "font-mono text-[11px] tabular-nums",
@@ -179,7 +189,7 @@ export function TickerSearch({
           {themeHits.length > 0 && (
             <div>
               <div className="px-2.5 py-1.5 text-[11px] font-medium uppercase tracking-[0.06em] text-[#5b6375]">
-                {query.trim() ? "Themes" : `Leading Themes (${timeframe})`}
+                {query.trim() ? copy.themesGroup : copy.leadingThemes(timeframe)}
               </div>
               <div className="space-y-0.5">
                 {themeHits.map((t) => {
@@ -194,7 +204,9 @@ export function TickerSearch({
                       }}
                       className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left transition-colors duration-150 hover:bg-[#171b25]"
                     >
-                      <span className="text-[13px] font-medium text-[#eef1f7]">{t.name}</span>
+                      <span className="text-[13px] font-medium text-[#eef1f7]">
+                        {getThemeDisplayName(t.id, t.name, locale)}
+                      </span>
                       <span
                         className={cn(
                           "font-mono text-[12px] tabular-nums",
@@ -214,7 +226,7 @@ export function TickerSearch({
 
           {query.trim().length > 0 && tickerHits.length === 0 && themeHits.length === 0 && (
             <div className="py-10 text-center text-[13px] text-[#5b6375]">
-              No matching stock or theme found.
+              {copy.noSearchResults}
             </div>
           )}
         </div>

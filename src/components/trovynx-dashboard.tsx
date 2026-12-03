@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { motion } from "motion/react";
 import type { LiquidityFloor, MarketSnapshot, ThemeDefinition, Timeframe } from "@/lib/types";
 import { buildThemeSummaries, getThemeTimeframeValue, getTimeframeValue } from "@/lib/market-math";
+import { formatSessionDateLocale, UI_COPY, type Locale } from "@/lib/i18n";
 import { cn, formatPct } from "@/lib/utils";
 import { ThemeHeatmap } from "./theme-heatmap";
 import { ThemeTable } from "./theme-table";
@@ -17,32 +18,40 @@ interface TrovynxDashboardProps {
 
 const TIMEFRAMES: Timeframe[] = ["1D", "1W", "1M"];
 
-const LIQUIDITY_OPTIONS: Array<{ value: LiquidityFloor; label: string }> = [
-  { value: 0, label: "All" },
+const LIQUIDITY_OPTIONS: Array<{ value: LiquidityFloor; label?: string }> = [
+  { value: 0 },
   { value: 50_000_000, label: "$50M+" },
   { value: 100_000_000, label: "$100M+" },
   { value: 500_000_000, label: "$500M+" },
 ];
-
-function formatSessionDate(dateStr: string): string {
-  const [y, m, d] = dateStr.split("-").map(Number);
-  if (!y || !m || !d) return dateStr;
-  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    timeZone: "UTC",
-  });
-}
 
 export function TrovynxDashboard({ themes, snapshot }: TrovynxDashboardProps) {
   const [timeframe, setTimeframe] = useState<Timeframe>("1D");
   const [view, setView] = useState<"grid" | "table">("grid");
   const [liquidityFloor, setLiquidityFloor] = useState<LiquidityFloor>(0);
   const [includeBiotech, setIncludeBiotech] = useState(false);
+  const [locale, setLocale] = useState<Locale>("en");
   const [selectedThemeId, setSelectedThemeId] = useState<string | null>(null);
   const [highlightedTicker, setHighlightedTicker] = useState<string | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
+
+  const copy = UI_COPY[locale];
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("trovynx-locale");
+      if (saved === "zh-Hant" || saved === "en") {
+        setLocale(saved);
+      }
+    } catch {}
+  }, []);
+
+  function handleLocaleChange(next: Locale) {
+    setLocale(next);
+    try {
+      window.localStorage.setItem("trovynx-locale", next);
+    } catch {}
+  }
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
@@ -113,7 +122,7 @@ export function TrovynxDashboard({ themes, snapshot }: TrovynxDashboardProps) {
                 Trovynx
               </h1>
               <span className="font-mono text-[12px] text-[#5b6375] tabular-nums">
-                {formatSessionDate(snapshot.sessionDate)}
+                {formatSessionDateLocale(snapshot.sessionDate, locale)}
               </span>
             </div>
 
@@ -139,13 +148,13 @@ export function TrovynxDashboard({ themes, snapshot }: TrovynxDashboardProps) {
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
               className="flex items-center justify-between gap-6 rounded-lg border border-white/[0.08] bg-[#101218] px-3.5 py-1.5 text-[13px] text-[#8c95a8] transition-colors duration-150 hover:border-white/[0.16] hover:text-[#eef1f7]"
             >
-              <span>Search ticker or theme</span>
+              <span>{copy.searchTrigger}</span>
               <span className="font-mono text-[11px] text-[#5b6375]">/</span>
             </button>
 
@@ -174,6 +183,29 @@ export function TrovynxDashboard({ themes, snapshot }: TrovynxDashboardProps) {
                 );
               })}
             </div>
+
+            <div className="flex items-center rounded-lg border border-white/[0.07] bg-[#101218] p-0.5 text-[12px] font-medium">
+              <button
+                type="button"
+                onClick={() => handleLocaleChange("en")}
+                className={cn(
+                  "rounded-md px-2 py-1 transition-colors duration-150",
+                  locale === "en" ? "bg-[#1d2230] text-[#eef1f7]" : "text-[#8c95a8] hover:text-[#c5ccda]"
+                )}
+              >
+                EN
+              </button>
+              <button
+                type="button"
+                onClick={() => handleLocaleChange("zh-Hant")}
+                className={cn(
+                  "rounded-md px-2 py-1 transition-colors duration-150",
+                  locale === "zh-Hant" ? "bg-[#1d2230] text-[#eef1f7]" : "text-[#8c95a8] hover:text-[#c5ccda]"
+                )}
+              >
+                繁
+              </button>
+            </div>
           </div>
         </div>
       </header>
@@ -190,7 +222,7 @@ export function TrovynxDashboard({ themes, snapshot }: TrovynxDashboardProps) {
                   view === "grid" ? "bg-[#1b202c] text-[#eef1f7]" : "text-[#8c95a8] hover:text-[#c5ccda]"
                 )}
               >
-                Overview
+                {copy.overview}
               </button>
               <button
                 type="button"
@@ -200,12 +232,12 @@ export function TrovynxDashboard({ themes, snapshot }: TrovynxDashboardProps) {
                   view === "table" ? "bg-[#1b202c] text-[#eef1f7]" : "text-[#8c95a8] hover:text-[#c5ccda]"
                 )}
               >
-                Table
+                {copy.table}
               </button>
             </div>
 
             <span className="font-mono text-[12px] text-[#8c95a8] tabular-nums">
-              {advancingThemesCount} of {summaries.length} themes advancing
+              {copy.themesAdvancing(advancingThemesCount, summaries.length)}
             </span>
           </div>
 
@@ -223,7 +255,7 @@ export function TrovynxDashboard({ themes, snapshot }: TrovynxDashboardProps) {
                       : "text-[#8c95a8] hover:text-[#c5ccda]"
                   )}
                 >
-                  {opt.label}
+                  {opt.label ?? copy.all}
                 </button>
               ))}
             </div>
@@ -238,7 +270,7 @@ export function TrovynxDashboard({ themes, snapshot }: TrovynxDashboardProps) {
                   : "border-white/[0.06] bg-[#101218] text-[#8c95a8] hover:text-[#c5ccda]"
               )}
             >
-              {includeBiotech ? "Biotech shown" : "Biotech hidden"}
+              {includeBiotech ? copy.biotechShown : copy.biotechHidden}
             </button>
           </div>
         </div>
@@ -247,6 +279,7 @@ export function TrovynxDashboard({ themes, snapshot }: TrovynxDashboardProps) {
           <ThemeHeatmap
             themes={summaries}
             timeframe={timeframe}
+            locale={locale}
             selectedThemeId={selectedThemeId}
             onSelectTheme={handleSelectTheme}
           />
@@ -254,6 +287,7 @@ export function TrovynxDashboard({ themes, snapshot }: TrovynxDashboardProps) {
           <ThemeTable
             themes={summaries}
             timeframe={timeframe}
+            locale={locale}
             selectedThemeId={selectedThemeId}
             onSelectTheme={handleSelectTheme}
           />
@@ -263,6 +297,7 @@ export function TrovynxDashboard({ themes, snapshot }: TrovynxDashboardProps) {
       <ThemeDrawer
         theme={selectedTheme}
         timeframe={timeframe}
+        locale={locale}
         highlightedTicker={highlightedTicker}
         onClose={() => {
           setSelectedThemeId(null);
@@ -278,6 +313,7 @@ export function TrovynxDashboard({ themes, snapshot }: TrovynxDashboardProps) {
         summaries={summaries}
         snapshot={snapshot}
         timeframe={timeframe}
+        locale={locale}
         includeBiotech={includeBiotech}
         onJumpToTheme={handleJumpToTheme}
       />

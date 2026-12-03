@@ -4,11 +4,13 @@ import { useEffect, useRef } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { toast } from "sonner";
 import type { ThemeSummary, Timeframe } from "@/lib/types";
+import { getThemeDisplayName, UI_COPY, type Locale } from "@/lib/i18n";
 import { cn, formatDollarVolume, formatPct, formatPrice, tradingViewUrl } from "@/lib/utils";
 
 interface ThemeDrawerProps {
   theme: ThemeSummary | null;
   timeframe: Timeframe;
+  locale: Locale;
   highlightedTicker: string | null;
   onClose: () => void;
   onSwitchTheme: (themeId: string, preserveTicker?: string) => void;
@@ -17,11 +19,13 @@ interface ThemeDrawerProps {
 export function ThemeDrawer({
   theme,
   timeframe,
+  locale,
   highlightedTicker,
   onClose,
   onSwitchTheme,
 }: ThemeDrawerProps) {
   const highlightedRef = useRef<HTMLTableRowElement | null>(null);
+  const copy = UI_COPY[locale];
 
   useEffect(() => {
     if (!theme) return;
@@ -44,7 +48,7 @@ export function ThemeDrawer({
       .map((m) => (m.exchange && m.exchange !== "OTC" ? `${m.exchange}:${m.ticker}` : m.ticker))
       .join(",");
     await navigator.clipboard.writeText(symbols);
-    toast.success(`Copied ${theme.members.length} symbols from ${theme.name}`);
+    toast.success(copy.copiedToast(theme.members.length, getThemeDisplayName(theme.id, theme.name, locale)));
   }
 
   return (
@@ -72,7 +76,7 @@ export function ThemeDrawer({
             <div className="flex items-start justify-between gap-4 border-b border-white/[0.06] px-6 py-5">
               <div>
                 <h2 className="text-[20px] font-semibold tracking-[-0.025em] text-[#eef1f7]">
-                  {theme.name}
+                  {getThemeDisplayName(theme.id, theme.name, locale)}
                 </h2>
                 <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 font-mono text-[12px] tabular-nums">
                   <span className="text-[#8c95a8]">
@@ -112,7 +116,7 @@ export function ThemeDrawer({
                     </span>
                   </span>
                   <span className="text-[#5b6375]">
-                    {theme.advancingCount} of {theme.eligibleCount} advancing
+                    {copy.advancingDetail(theme.advancingCount, theme.eligibleCount)}
                   </span>
                 </div>
               </div>
@@ -123,14 +127,14 @@ export function ThemeDrawer({
                   onClick={handleCopyWatchlist}
                   className="rounded-md border border-white/[0.09] bg-[#151821] px-3 py-1.5 text-[12px] font-medium text-[#c5ccda] transition-colors duration-150 hover:border-white/[0.16] hover:text-[#eef1f7]"
                 >
-                  Copy list
+                  {copy.copyList}
                 </button>
                 <button
                   type="button"
                   onClick={onClose}
                   className="rounded-md border border-white/[0.07] px-2.5 py-1.5 text-[12px] text-[#8c95a8] transition-colors duration-150 hover:border-white/[0.15] hover:text-[#eef1f7]"
                 >
-                  Close
+                  {copy.close}
                 </button>
               </div>
             </div>
@@ -138,19 +142,19 @@ export function ThemeDrawer({
             <div className="flex-1 overflow-y-auto px-6 py-4">
               {theme.members.length === 0 ? (
                 <p className="py-12 text-center text-[13px] text-[#5b6375]">
-                  No stocks match the current liquidity filter.
+                  {copy.noMatchingLiquidity}
                 </p>
               ) : (
                 <table className="w-full border-collapse text-left">
                   <thead>
                     <tr className="border-b border-white/[0.06] text-[11px] font-medium uppercase tracking-[0.06em] text-[#5b6375]">
-                      <th className="pb-2.5 pr-3">Stock</th>
-                      <th className="w-[78px] px-2 pb-2.5 text-right">Price</th>
+                      <th className="pb-2.5 pr-3">{copy.stockCol}</th>
+                      <th className="w-[78px] px-2 pb-2.5 text-right">{copy.priceCol}</th>
                       <th className="w-[78px] px-2 pb-2.5 text-right">1D</th>
                       <th className="w-[78px] px-2 pb-2.5 text-right">1W</th>
                       <th className="w-[78px] px-2 pb-2.5 text-right">1M</th>
-                      <th className="w-[82px] px-2 pb-2.5 text-right">Avg $ Vol</th>
-                      <th className="w-[68px] pb-2.5 pl-2 pr-3 text-right">ADR</th>
+                      <th className="w-[82px] px-2 pb-2.5 text-right">{copy.avgDollarVolCol}</th>
+                      <th className="w-[68px] pb-2.5 pl-2 pr-3 text-right">{copy.adrCol}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-white/[0.04] text-[13px]">
@@ -181,7 +185,7 @@ export function ThemeDrawer({
                             </div>
                             {member.otherThemes.length > 0 && (
                               <div className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-[11px] text-[#5b6375]">
-                                <span>Also in</span>
+                                <span>{copy.alsoIn}</span>
                                 {member.otherThemes.map((other) => (
                                   <button
                                     key={other.id}
@@ -192,7 +196,7 @@ export function ThemeDrawer({
                                     }}
                                     className="text-left text-[#8c95a8] underline decoration-white/20 underline-offset-2 transition-colors duration-150 hover:text-[#eef1f7]"
                                   >
-                                    {other.name}
+                                    {getThemeDisplayName(other.id, other.name, locale)}
                                   </button>
                                 ))}
                               </div>

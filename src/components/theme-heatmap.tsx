@@ -3,11 +3,13 @@
 import { motion } from "motion/react";
 import type { ThemeSummary, Timeframe } from "@/lib/types";
 import { getThemeTimeframeValue } from "@/lib/market-math";
+import { getThemeDisplayName, UI_COPY, type Locale } from "@/lib/i18n";
 import { cn, formatPct } from "@/lib/utils";
 
 interface ThemeHeatmapProps {
   themes: ThemeSummary[];
   timeframe: Timeframe;
+  locale: Locale;
   selectedThemeId: string | null;
   onSelectTheme: (themeId: string) => void;
 }
@@ -35,9 +37,12 @@ function tileBorder(value: number | null, selected: boolean): string {
 export function ThemeHeatmap({
   themes,
   timeframe,
+  locale,
   selectedThemeId,
   onSelectTheme,
 }: ThemeHeatmapProps) {
+  const copy = UI_COPY[locale];
+
   return (
     <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
       {themes.map((theme) => {
@@ -64,7 +69,7 @@ export function ThemeHeatmap({
           >
             <div className="flex items-start justify-between gap-3">
               <span className="text-[14px] font-medium leading-snug tracking-[-0.01em] text-[#eef1f7]">
-                {theme.name}
+                {getThemeDisplayName(theme.id, theme.name, locale)}
               </span>
               <span
                 className={cn(
@@ -80,7 +85,7 @@ export function ThemeHeatmap({
 
             <div className="mt-4 flex items-center justify-between gap-2 font-mono text-[11px] text-[#8c95a8] tabular-nums">
               <span>
-                {theme.advancingCount}/{theme.eligibleCount} up
+                {theme.advancingCount}/{theme.eligibleCount} {copy.upShort}
               </span>
               <div className="flex items-center gap-2.5">
                 {timeframe !== "1D" && (

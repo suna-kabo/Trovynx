@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import type { ThemeSummary, Timeframe } from "@/lib/types";
 import { getThemeTimeframeValue } from "@/lib/market-math";
+import { getThemeDisplayName, UI_COPY, type Locale } from "@/lib/i18n";
 import { cn, formatDollarVolume, formatPct } from "@/lib/utils";
 
 type SortColumn = "name" | "1D" | "1W" | "1M" | "breadth" | "volume";
@@ -10,6 +11,7 @@ type SortColumn = "name" | "1D" | "1W" | "1M" | "breadth" | "volume";
 interface ThemeTableProps {
   themes: ThemeSummary[];
   timeframe: Timeframe;
+  locale: Locale;
   selectedThemeId: string | null;
   onSelectTheme: (themeId: string) => void;
 }
@@ -17,12 +19,14 @@ interface ThemeTableProps {
 export function ThemeTable({
   themes,
   timeframe,
+  locale,
   selectedThemeId,
   onSelectTheme,
 }: ThemeTableProps) {
   const [sortCol, setSortCol] = useState<SortColumn | null>(null);
   const [sortAsc, setSortAsc] = useState(false);
 
+  const copy = UI_COPY[locale];
   const activeCol: SortColumn = sortCol ?? timeframe;
 
   const sortedThemes = useMemo(() => {
@@ -30,7 +34,9 @@ export function ThemeTable({
     list.sort((a, b) => {
       let diff = 0;
       if (activeCol === "name") {
-        diff = a.name.localeCompare(b.name);
+        const na = getThemeDisplayName(a.id, a.name, locale);
+        const nb = getThemeDisplayName(b.id, b.name, locale);
+        diff = na.localeCompare(nb);
         return sortAsc ? diff : -diff;
       }
       if (activeCol === "1D") diff = (a.median1D ?? -Infinity) - (b.median1D ?? -Infinity);
@@ -41,7 +47,7 @@ export function ThemeTable({
       return sortAsc ? diff : -diff;
     });
     return list;
-  }, [themes, activeCol, sortAsc]);
+  }, [themes, activeCol, sortAsc, locale]);
 
   const maxAbsActive = useMemo(() => {
     const vals = themes
@@ -70,7 +76,7 @@ export function ThemeTable({
                 onClick={() => handleSort("name")}
                 className={cn("uppercase transition-colors duration-150 hover:text-[#eef1f7]", activeCol === "name" && "text-[#eef1f7]")}
               >
-                Theme{activeCol === "name" ? (sortAsc ? " ↑" : " ↓") : ""}
+                {copy.themeCol}{activeCol === "name" ? (sortAsc ? " ↑" : " ↓") : ""}
               </button>
             </th>
             <th className="w-[108px] px-3 py-3 text-right">
@@ -106,7 +112,7 @@ export function ThemeTable({
                 onClick={() => handleSort("breadth")}
                 className={cn("uppercase transition-colors duration-150 hover:text-[#eef1f7]", activeCol === "breadth" && "text-[#eef1f7]")}
               >
-                Participation{activeCol === "breadth" ? (sortAsc ? " ↑" : " ↓") : ""}
+                {copy.participationCol}{activeCol === "breadth" ? (sortAsc ? " ↑" : " ↓") : ""}
               </button>
             </th>
             <th className="w-[116px] px-3 py-3 text-right">
@@ -115,10 +121,10 @@ export function ThemeTable({
                 onClick={() => handleSort("volume")}
                 className={cn("uppercase transition-colors duration-150 hover:text-[#eef1f7]", activeCol === "volume" && "text-[#eef1f7]")}
               >
-                Dollar Vol{activeCol === "volume" ? (sortAsc ? " ↑" : " ↓") : ""}
+                {copy.dollarVolCol}{activeCol === "volume" ? (sortAsc ? " ↑" : " ↓") : ""}
               </button>
             </th>
-            <th className="w-[150px] py-3 pl-3 pr-4 text-right uppercase">Strongest Stock</th>
+            <th className="w-[150px] py-3 pl-3 pr-4 text-right uppercase">{copy.strongestCol}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-white/[0.04] text-[13px]">
@@ -138,7 +144,7 @@ export function ThemeTable({
               >
                 <td className="py-3 pl-4 pr-3 font-medium text-[#eef1f7]">
                   <div className="flex items-center justify-between gap-4">
-                    <span>{theme.name}</span>
+                    <span>{getThemeDisplayName(theme.id, theme.name, locale)}</span>
                     <div className="hidden h-1 w-20 overflow-hidden rounded-full bg-white/[0.05] sm:block">
                       <div
                         className="h-full rounded-full"
@@ -198,11 +204,11 @@ export function ThemeTable({
                       {theme.leader.ticker}{" "}
                       <span
                         className={cn(
-                          (timeframe === "1D"
+                          ((timeframe === "1D"
                             ? theme.leader.change1D
                             : timeframe === "1W"
                               ? theme.leader.change1W
-                              : theme.leader.change1M) ?? 0 >= 0
+                              : theme.leader.change1M) ?? 0) >= 0
                             ? "text-[#22c58b]"
                             : "text-[#f05a68]"
                         )}
