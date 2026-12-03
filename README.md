@@ -1,36 +1,26 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Trovynx
 
-## Getting Started
+Daily US market theme strength, participation, and peer comparison dashboard.
 
-First, run the development server:
+## Features
+
+- **47 Curated Themes** with overlapping stock memberships (Biotechnology hidden by default, toggleable).
+- **1D / 1W / 1M Horizons** computed with outlier-resistant medians and advancing participation counts.
+- **Instant Ticker Search (`/` or `⌘K`)** showing every theme a stock belongs to and jumping directly to peer comparison with the stock highlighted.
+- **Liquidity Filtering** (`All`, `$50M+`, `$100M+`, `$500M+` average dollar volume).
+- **Keyless Auto-Sync** via TradingView's public scanner endpoint and a DST-aware post-close GitHub Actions workflow (`America/New_York` 16:20+ check covering both EDT and EST).
+
+## Local Development
 
 ```bash
+npm install --legacy-peer-deps
+npm run sync
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Verification
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm test
+npm run build
+```
