@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { motion } from "motion/react";
 import type { LiquidityFloor, MarketSnapshot, ThemeDefinition, Timeframe } from "@/lib/types";
 import { buildThemeSummaries, getThemeTimeframeValue, getTimeframeValue } from "@/lib/market-math";
-import { formatSessionDateLocale, UI_COPY, type Locale } from "@/lib/i18n";
+import { formatHktUpdated, UI_COPY, type Locale } from "@/lib/i18n";
 import { cn, formatPct } from "@/lib/utils";
 import { ThemeHeatmap } from "./theme-heatmap";
 import { ThemeTable } from "./theme-table";
@@ -26,6 +26,8 @@ const LIQUIDITY_OPTIONS: Array<{ value: LiquidityFloor; label?: string }> = [
 ];
 
 export function TrovynxDashboard({ themes, snapshot }: TrovynxDashboardProps) {
+  const [liveSnapshot, setLiveSnapshot] = useState<MarketSnapshot>(snapshot);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [timeframe, setTimeframe] = useState<Timeframe>("1D");
   const [view, setView] = useState<"grid" | "table">("grid");
   const [liquidityFloor, setLiquidityFloor] = useState<LiquidityFloor>(0);
@@ -36,6 +38,32 @@ export function TrovynxDashboard({ themes, snapshot }: TrovynxDashboardProps) {
   const [searchOpen, setSearchOpen] = useState(false);
 
   const copy = UI_COPY[locale];
+
+  const refreshMarket = useCallback(async (forceFresh: boolean) => {
+    setIsRefreshing(true);
+    try {
+      const url = forceFresh ? "/api/market?fresh=1" : "/api/market";
+      const response = await fetch(url, { cache: "no-store" });
+      if (!response.ok) return;
+      const next = (await response.json()) as MarketSnapshot;
+      if (next && next.quotes && Object.keys(next.quotes).length > 0) {
+        setLiveSnapshot(next);
+      }
+    } catch {
+    } finally {
+      setIsRefreshing(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    refreshMarket(false);
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        refreshMarket(false);
+      }
+    }, 60_000);
+    return () => window.clearInterval(interval);
+  }, [refreshMarket]);
 
   useEffect(() => {
     try {
@@ -77,8 +105,8 @@ export function TrovynxDashboard({ themes, snapshot }: TrovynxDashboardProps) {
   }, []);
 
   const summaries = useMemo(
-    () => buildThemeSummaries(themes, snapshot, timeframe, liquidityFloor, includeBiotech),
-    [themes, snapshot, timeframe, liquidityFloor, includeBiotech]
+    () => buildThemeSummaries(themes, liveSnapshot, timeframe, liquidityFloor, includeBiotech),
+    [themes, liveSnapshot, timeframe, liquidityFloor, includeBiotech]
   );
 
   const selectedTheme = useMemo(
@@ -117,18 +145,26 @@ export function TrovynxDashboard({ themes, snapshot }: TrovynxDashboardProps) {
       <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-[#090a0d]/85 backdrop-blur-md">
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-4 px-5 py-3.5 sm:px-8">
           <div className="flex items-center gap-6">
-            <div className="flex items-baseline gap-3">
+            <div className="flex items-center gap-3">
               <h1 className="text-[17px] font-semibold tracking-[-0.03em] text-[#eef1f7]">
                 Trovynx
               </h1>
               <span className="font-mono text-[12px] text-[#5b6375] tabular-nums">
-                {formatSessionDateLocale(snapshot.sessionDate, locale)}
+                {formatHktUpdated(liveSnapshot.updatedAt, locale)}
               </span>
+              <button
+                type="button"
+                disabled={isRefreshing}
+                onClick={() => refreshMarket(true)}
+                className="rounded-md border border-white/[0.07] bg-[#101218] px-2.5 py-1 text-[11px] font-medium text-[#8c95a8] transition-colors duration-150 hover:border-white/[0.15] hover:text-[#eef1f7] disabled:opacity-50"
+              >
+                {isRefreshing ? copy.updating : copy.refresh}
+              </button>
             </div>
 
             <div className="hidden items-center gap-4 border-l border-white/[0.07] pl-6 font-mono text-[12px] tabular-nums md:flex">
               {benchmarkSymbols.map((sym) => {
-                const quote = snapshot.benchmarks[sym];
+                const quote = liveSnapshot.benchmarks[sym];
                 const val = quote ? getTimeframeValue(quote, timeframe) : null;
                 return (
                   <div key={sym} className="flex items-center gap-1.5">
@@ -311,7 +347,7 @@ export function TrovynxDashboard({ themes, snapshot }: TrovynxDashboardProps) {
         onClose={() => setSearchOpen(false)}
         themes={themes}
         summaries={summaries}
-        snapshot={snapshot}
+        snapshot={liveSnapshot}
         timeframe={timeframe}
         locale={locale}
         includeBiotech={includeBiotech}

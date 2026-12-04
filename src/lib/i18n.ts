@@ -61,6 +61,33 @@ export function formatSessionDateLocale(dateStr: string, locale: Locale): string
   });
 }
 
+export function formatHktUpdated(isoStr: string, locale: Locale): string {
+  const date = new Date(isoStr);
+  if (Number.isNaN(date.getTime())) return "";
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Hong_Kong",
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).formatToParts(date);
+
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
+  const monthNum = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Hong_Kong",
+    month: "numeric",
+  }).format(date);
+  const hourRaw = get("hour");
+  const hour = hourRaw === "24" ? "00" : hourRaw;
+  const time = `${hour}:${get("minute")} HKT`;
+
+  if (locale === "zh-Hant") {
+    return `${monthNum}月${get("day")}日 ${time}`;
+  }
+  return `${get("month")} ${get("day")}, ${time}`;
+}
+
 export const UI_COPY = {
   en: {
     searchTrigger: "Search ticker or theme",
@@ -70,6 +97,8 @@ export const UI_COPY = {
     all: "All",
     biotechHidden: "Biotech hidden",
     biotechShown: "Biotech shown",
+    refresh: "Refresh",
+    updating: "Updating...",
     themesAdvancing: (up: number, total: number) => `${up} of ${total} themes advancing`,
     upShort: "up",
     themeCol: "Theme",
@@ -99,6 +128,8 @@ export const UI_COPY = {
     all: "全部",
     biotechHidden: "生技已隱藏",
     biotechShown: "生技已顯示",
+    refresh: "更新",
+    updating: "更新中...",
     themesAdvancing: (up: number, total: number) => `${up} / ${total} 個主題上升`,
     upShort: "升",
     themeCol: "主題",
