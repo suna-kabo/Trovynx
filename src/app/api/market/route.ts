@@ -4,8 +4,6 @@ import snapshotFallback from "@/data/snapshot.json";
 import type { MarketSnapshot, ThemeDefinition } from "@/lib/types";
 import { fetchLiveSnapshot } from "@/lib/tv-fetcher";
 
-export const dynamic = "force-dynamic";
-
 export async function GET(request: NextRequest) {
   const forceFresh = request.nextUrl.searchParams.get("fresh") === "1";
 
