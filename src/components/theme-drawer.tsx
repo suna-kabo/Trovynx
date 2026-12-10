@@ -79,6 +79,11 @@ export function ThemeDrawer({
                   {getThemeDisplayName(theme.id, theme.name, locale)}
                 </h2>
                 <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 font-mono text-[12px] tabular-nums">
+                  {theme.weeklyRank !== null && (
+                    <span className="text-[#c5ccda]">
+                      {copy.weeklyRankLabel(theme.weeklyRank, theme.totalRankedThemes)}
+                    </span>
+                  )}
                   <span className="text-[#8c95a8]">
                     1D{" "}
                     <span

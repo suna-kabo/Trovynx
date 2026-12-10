@@ -58,6 +58,8 @@ export interface ThemeSummary {
   id: string;
   name: string;
   hiddenByDefault: boolean;
+  weeklyRank: number | null;
+  totalRankedThemes: number;
   median1D: number | null;
   median1W: number | null;
   median1M: number | null;
@@ -81,6 +83,8 @@ export interface TickerSearchHit {
   themes: Array<{
     id: string;
     name: string;
+    weeklyRank: number | null;
+    totalRankedThemes: number;
     median1D: number | null;
     median1W: number | null;
     median1M: number | null;

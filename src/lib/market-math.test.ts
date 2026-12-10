@@ -99,6 +99,9 @@ describe("buildThemeSummaries and searchTickers", () => {
   it("hides biotech by default and tracks overlapping themes", () => {
     const summaries = buildThemeSummaries(themes, snapshot, "1D", 0, false);
     expect(summaries.map((s) => s.id)).toEqual(["memory-storage", "semiconductors"]);
+    expect(summaries[0].weeklyRank).toBe(1);
+    expect(summaries[0].totalRankedThemes).toBe(2);
+    expect(summaries[1].weeklyRank).toBe(2);
     expect(summaries[0].median1D).toBe(4.0);
     expect(summaries[0].advancingCount).toBe(2);
 

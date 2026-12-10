@@ -116,6 +116,8 @@ export function buildThemeSummaries(
       id: theme.id,
       name: theme.name,
       hiddenByDefault: theme.hiddenByDefault,
+      weeklyRank: null,
+      totalRankedThemes: 0,
       median1D: median(d1Vals),
       median1W: median(w1Vals),
       median1M: median(m1Vals),
@@ -129,6 +131,20 @@ export function buildThemeSummaries(
       members: eligibleMembers,
     };
   });
+
+  const rankedByWeek = summaries
+    .filter((s) => s.median1W !== null)
+    .sort((a, b) => (b.median1W ?? -Infinity) - (a.median1W ?? -Infinity));
+  const totalRanked = rankedByWeek.length;
+  const rankMap = new Map<string, number>();
+  rankedByWeek.forEach((item, index) => {
+    rankMap.set(item.id, index + 1);
+  });
+
+  for (const s of summaries) {
+    s.weeklyRank = rankMap.get(s.id) ?? null;
+    s.totalRankedThemes = totalRanked;
+  }
 
   summaries.sort((a, b) => {
     const va = getThemeTimeframeValue(a, timeframe) ?? -Infinity;
@@ -180,6 +196,8 @@ export function searchTickers(
         existing.themes.push({
           id: theme.id,
           name: theme.name,
+          weeklyRank: summary?.weeklyRank ?? null,
+          totalRankedThemes: summary?.totalRankedThemes ?? 0,
           median1D: summary?.median1D ?? null,
           median1W: summary?.median1W ?? null,
           median1M: summary?.median1M ?? null,

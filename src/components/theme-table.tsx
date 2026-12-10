@@ -6,7 +6,7 @@ import { getThemeTimeframeValue } from "@/lib/market-math";
 import { getThemeDisplayName, UI_COPY, type Locale } from "@/lib/i18n";
 import { cn, formatDollarVolume, formatPct } from "@/lib/utils";
 
-type SortColumn = "name" | "1D" | "1W" | "1M" | "breadth" | "volume";
+type SortColumn = "rank" | "name" | "1D" | "1W" | "1M" | "breadth" | "volume";
 
 interface ThemeTableProps {
   themes: ThemeSummary[];
@@ -33,6 +33,12 @@ export function ThemeTable({
     const list = [...themes];
     list.sort((a, b) => {
       let diff = 0;
+      if (activeCol === "rank") {
+        const ra = a.weeklyRank ?? Infinity;
+        const rb = b.weeklyRank ?? Infinity;
+        diff = ra - rb;
+        return sortAsc ? diff : -diff;
+      }
       if (activeCol === "name") {
         const na = getThemeDisplayName(a.id, a.name, locale);
         const nb = getThemeDisplayName(b.id, b.name, locale);
@@ -61,7 +67,7 @@ export function ThemeTable({
       setSortAsc((prev) => !prev);
     } else {
       setSortCol(col);
-      setSortAsc(col === "name");
+      setSortAsc(col === "name" || col === "rank");
     }
   }
 
@@ -70,7 +76,16 @@ export function ThemeTable({
       <table className="w-full min-w-[740px] border-collapse text-left">
         <thead>
           <tr className="border-b border-white/[0.06] text-[11px] font-medium uppercase tracking-[0.06em] text-[#5b6375]">
-            <th className="py-3 pl-4 pr-3">
+            <th className="w-[84px] py-3 pl-4 pr-2">
+              <button
+                type="button"
+                onClick={() => handleSort("rank")}
+                className={cn("uppercase transition-colors duration-150 hover:text-[#eef1f7]", activeCol === "rank" && "text-[#eef1f7]")}
+              >
+                {copy.weeklyRankCol}{activeCol === "rank" ? (sortAsc ? " ↑" : " ↓") : ""}
+              </button>
+            </th>
+            <th className="py-3 pl-2 pr-3">
               <button
                 type="button"
                 onClick={() => handleSort("name")}
@@ -142,7 +157,17 @@ export function ThemeTable({
                   isSelected && "bg-[#161b29]"
                 )}
               >
-                <td className="py-3 pl-4 pr-3 font-medium text-[#eef1f7]">
+                <td className="py-3 pl-4 pr-2 font-mono text-[12px] tabular-nums">
+                  {theme.weeklyRank !== null ? (
+                    <span className="text-[#c5ccda]">
+                      {theme.weeklyRank}
+                      <span className="text-[#5b6375]">/{theme.totalRankedThemes}</span>
+                    </span>
+                  ) : (
+                    <span className="text-[#5b6375]">—</span>
+                  )}
+                </td>
+                <td className="py-3 pl-2 pr-3 font-medium text-[#eef1f7]">
                   <div className="flex items-center justify-between gap-4">
                     <span>{getThemeDisplayName(theme.id, theme.name, locale)}</span>
                     <div className="hidden h-1 w-20 overflow-hidden rounded-full bg-white/[0.05] sm:block">

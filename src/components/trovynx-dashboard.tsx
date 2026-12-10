@@ -28,8 +28,8 @@ const LIQUIDITY_OPTIONS: Array<{ value: LiquidityFloor; label?: string }> = [
 export function TrovynxDashboard({ themes, snapshot }: TrovynxDashboardProps) {
   const [liveSnapshot, setLiveSnapshot] = useState<MarketSnapshot>(snapshot);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [timeframe, setTimeframe] = useState<Timeframe>("1D");
-  const [view, setView] = useState<"grid" | "table">("grid");
+  const [timeframe, setTimeframe] = useState<Timeframe>("1W");
+  const [view, setView] = useState<"grid" | "table">("table");
   const [liquidityFloor, setLiquidityFloor] = useState<LiquidityFloor>(0);
   const [includeBiotech, setIncludeBiotech] = useState(false);
   const [locale, setLocale] = useState<Locale>("en");
@@ -252,16 +252,6 @@ export function TrovynxDashboard({ themes, snapshot }: TrovynxDashboardProps) {
             <div className="flex items-center gap-1 rounded-lg border border-white/[0.06] bg-[#101218] p-0.5 text-[12px]">
               <button
                 type="button"
-                onClick={() => setView("grid")}
-                className={cn(
-                  "rounded-md px-3 py-1 font-medium transition-colors duration-150",
-                  view === "grid" ? "bg-[#1b202c] text-[#eef1f7]" : "text-[#8c95a8] hover:text-[#c5ccda]"
-                )}
-              >
-                {copy.overview}
-              </button>
-              <button
-                type="button"
                 onClick={() => setView("table")}
                 className={cn(
                   "rounded-md px-3 py-1 font-medium transition-colors duration-150",
@@ -269,6 +259,16 @@ export function TrovynxDashboard({ themes, snapshot }: TrovynxDashboardProps) {
                 )}
               >
                 {copy.table}
+              </button>
+              <button
+                type="button"
+                onClick={() => setView("grid")}
+                className={cn(
+                  "rounded-md px-3 py-1 font-medium transition-colors duration-150",
+                  view === "grid" ? "bg-[#1b202c] text-[#eef1f7]" : "text-[#8c95a8] hover:text-[#c5ccda]"
+                )}
+              >
+                {copy.overview}
               </button>
             </div>
 

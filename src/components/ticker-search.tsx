@@ -165,6 +165,11 @@ export function TickerSearch({
                               className="flex items-center gap-2 rounded-md border border-white/[0.08] bg-[#151821] px-2.5 py-1 text-[12px] text-[#c5ccda] transition-colors duration-150 hover:border-white/[0.18] hover:text-[#eef1f7]"
                             >
                               <span>{getThemeDisplayName(t.id, t.name, locale)}</span>
+                              {t.weeklyRank !== null && (
+                                <span className="font-mono text-[11px] text-[#5b6375] tabular-nums">
+                                  #{t.weeklyRank}
+                                </span>
+                              )}
                               <span
                                 className={cn(
                                   "font-mono text-[11px] tabular-nums",

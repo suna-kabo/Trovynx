@@ -69,6 +69,11 @@ export function ThemeHeatmap({
           >
             <div className="flex items-start justify-between gap-3">
               <span className="text-[14px] font-medium leading-snug tracking-[-0.01em] text-[#eef1f7]">
+                {theme.weeklyRank !== null && (
+                  <span className="mr-1.5 font-mono text-[11px] font-normal text-[#5b6375] tabular-nums">
+                    #{theme.weeklyRank}
+                  </span>
+                )}
                 {getThemeDisplayName(theme.id, theme.name, locale)}
               </span>
               <span
