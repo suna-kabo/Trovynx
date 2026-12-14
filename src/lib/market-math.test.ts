@@ -42,7 +42,20 @@ describe("passesEligibility", () => {
     const mid = makeQuote({ ticker: "IONQ", avgDollarVolume: 80_000_000 });
     const lowPrice = makeQuote({ ticker: "PENNY", price: 4.5 });
     const lowVol10D = makeQuote({ ticker: "THIN", avgVolume10D: 400_000 });
-    const lowWeekDvol = makeQuote({ ticker: "QUIET", weekDollarVolume: 40_000_000 });
+    const lowWeekDvol = makeQuote({
+      ticker: "QUIET",
+      price: 10,
+      avgVolume10D: 600_000,
+      avgDollarVolume: 6_000_000,
+      weekDollarVolume: 30_000_000,
+    });
+    const mondayMorningReset = makeQuote({
+      ticker: "LEN",
+      price: 150,
+      avgVolume10D: 1_500_000,
+      avgDollarVolume: 225_000_000,
+      weekDollarVolume: 2_000_000,
+    });
     const otcStock = makeQuote({ ticker: "OTCX", exchange: "OTC" });
 
     expect(passesEligibility(liquid, 0)).toBe(true);
@@ -52,6 +65,7 @@ describe("passesEligibility", () => {
     expect(passesEligibility(lowPrice, 0)).toBe(false);
     expect(passesEligibility(lowVol10D, 0)).toBe(false);
     expect(passesEligibility(lowWeekDvol, 0)).toBe(false);
+    expect(passesEligibility(mondayMorningReset, 0)).toBe(true);
     expect(passesEligibility(otcStock, 0)).toBe(false);
   });
 });

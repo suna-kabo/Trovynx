@@ -1,11 +1,5 @@
 import type { MarketSnapshot, StockQuote, ThemeDefinition } from "./types";
-import {
-  BASE_AVG_VOL_10D_FLOOR,
-  BASE_MARKET_CAP_FLOOR,
-  BASE_PRICE_FLOOR,
-  BASE_WEEK_DOLLAR_VOL_FLOOR,
-  getNewYorkClock,
-} from "./market-math";
+import { getNewYorkClock } from "./market-math";
 
 const TV_SCAN_URL = "https://scanner.tradingview.com/america/scan";
 
@@ -28,6 +22,7 @@ const TV_COLUMNS = [
 ] as const;
 
 const BENCHMARK_TICKERS = ["SPY", "QQQ", "IWM"];
+const ALLOWED_EXCHANGES = new Set(["NYSE", "NASDAQ"]);
 
 interface TvRow {
   s: string;
@@ -66,7 +61,8 @@ function parseQuoteRow(row: TvRow): StockQuote | null {
   const av10 = toFinite(avgVol10);
   const av30 = toFinite(avgVol30);
   const dvol = vol !== null ? close * vol : null;
-  const avgDvol = av30 !== null ? close * av30 : av10 !== null ? close * av10 : null;
+  const avgDvol = av10 !== null ? close * av10 : av30 !== null ? close * av30 : null;
+  const rollingWeekDvol = avgDvol !== null ? avgDvol * 5 : toFinite(weekDvol);
   const adr = toFinite(adrDollars);
   const adrPct = adr !== null && close > 0 ? (adr / close) * 100 : null;
 
@@ -83,13 +79,13 @@ function parseQuoteRow(row: TvRow): StockQuote | null {
     avgVolume30D: av30,
     dollarVolume: dvol,
     avgDollarVolume: avgDvol,
-    weekDollarVolume: toFinite(weekDvol),
+    weekDollarVolume: rollingWeekDvol,
     marketCap: toFinite(marketCap),
     adrPct,
   };
 }
 
-async function fetchEligibleUniverse(): Promise<Record<string, StockQuote>> {
+async function fetchTickerChunk(tickers: string[]): Promise<StockQuote[]> {
   const response = await fetch(TV_SCAN_URL, {
     method: "POST",
     headers: {
@@ -97,41 +93,33 @@ async function fetchEligibleUniverse(): Promise<Record<string, StockQuote>> {
       "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
     },
     body: JSON.stringify({
-      filter: [
-        { left: "market_cap_basic", operation: "egreater", right: BASE_MARKET_CAP_FLOOR },
-        { left: "close", operation: "egreater", right: BASE_PRICE_FLOOR },
-        { left: "type", operation: "in_range", right: ["stock", "dr"] },
-        { left: "exchange", operation: "in_range", right: ["NYSE", "NASDAQ"] },
-        { left: "average_volume_10d_calc", operation: "greater", right: BASE_AVG_VOL_10D_FLOOR },
-        { left: "Value.Traded|1W", operation: "greater", right: BASE_WEEK_DOLLAR_VOL_FLOOR },
-      ],
+      filter: [{ left: "name", operation: "in_range", right: tickers }],
       columns: [...TV_COLUMNS],
-      sort: { sortBy: "Value.Traded|1W", sortOrder: "desc" },
-      range: [0, 3500],
+      range: [0, tickers.length * 3],
     }),
     cache: "no-store",
   });
 
   if (!response.ok) {
-    throw new Error(`TradingView universe scan failed with status ${response.status}`);
+    throw new Error(`TradingView chunk scan failed with status ${response.status}`);
   }
 
   const payload = (await response.json()) as TvResponse;
-  const quotes: Record<string, StockQuote> = {};
+  const bestByTicker = new Map<string, StockQuote>();
 
   for (const row of payload.data ?? []) {
     const type = row.d[3];
     const subtype = row.d[4];
     if (type !== "dr" && subtype !== "common") continue;
     const quote = parseQuoteRow(row);
-    if (!quote) continue;
-    const existing = quotes[quote.ticker];
-    if (!existing || (quote.weekDollarVolume ?? 0) > (existing.weekDollarVolume ?? 0)) {
-      quotes[quote.ticker] = quote;
+    if (!quote || !ALLOWED_EXCHANGES.has(quote.exchange)) continue;
+    const existing = bestByTicker.get(quote.ticker);
+    if (!existing || (quote.avgDollarVolume ?? 0) > (existing.avgDollarVolume ?? 0)) {
+      bestByTicker.set(quote.ticker, quote);
     }
   }
 
-  return quotes;
+  return Array.from(bestByTicker.values());
 }
 
 async function fetchBenchmarks(): Promise<Record<string, StockQuote>> {
@@ -173,16 +161,25 @@ export async function fetchLiveSnapshot(themes: ThemeDefinition[]): Promise<{
   eligibleUniverseCount: number;
   themeTickerCount: number;
 }> {
-  const themeTickerSet = new Set(themes.flatMap((t) => t.tickers.map((m) => m.ticker)));
-  const [universeQuotes, benchmarks] = await Promise.all([
-    fetchEligibleUniverse(),
+  const allThemeTickers = Array.from(
+    new Set(themes.flatMap((t) => t.tickers.map((m) => m.ticker)))
+  );
+
+  const chunkSize = 180;
+  const chunks: string[][] = [];
+  for (let i = 0; i < allThemeTickers.length; i += chunkSize) {
+    chunks.push(allThemeTickers.slice(i, i + chunkSize));
+  }
+
+  const [chunkResults, benchmarks] = await Promise.all([
+    Promise.all(chunks.map((chunk) => fetchTickerChunk(chunk))),
     fetchBenchmarks(),
   ]);
 
   const quotes: Record<string, StockQuote> = {};
-  for (const ticker of themeTickerSet) {
-    if (universeQuotes[ticker]) {
-      quotes[ticker] = universeQuotes[ticker];
+  for (const list of chunkResults) {
+    for (const q of list) {
+      quotes[q.ticker] = q;
     }
   }
 
@@ -197,7 +194,7 @@ export async function fetchLiveSnapshot(themes: ThemeDefinition[]): Promise<{
 
   return {
     snapshot,
-    eligibleUniverseCount: Object.keys(universeQuotes).length,
-    themeTickerCount: themeTickerSet.size,
+    eligibleUniverseCount: Object.keys(quotes).length,
+    themeTickerCount: allThemeTickers.length,
   };
 }

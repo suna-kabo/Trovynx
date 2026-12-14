@@ -46,9 +46,13 @@ export function passesEligibility(quote: StockQuote, liquidityFloor: LiquidityFl
   if (!ALLOWED_EXCHANGES.has(quote.exchange)) return false;
   if (quote.marketCap === null || quote.marketCap < BASE_MARKET_CAP_FLOOR) return false;
   if (quote.avgVolume10D === null || quote.avgVolume10D <= BASE_AVG_VOL_10D_FLOOR) return false;
-  if (quote.weekDollarVolume === null || quote.weekDollarVolume <= BASE_WEEK_DOLLAR_VOL_FLOOR) return false;
+  const rollingWeekDvol =
+    quote.avgDollarVolume !== null
+      ? quote.avgDollarVolume * 5
+      : quote.price * quote.avgVolume10D * 5;
+  if (rollingWeekDvol <= BASE_WEEK_DOLLAR_VOL_FLOOR) return false;
   if (liquidityFloor > 0) {
-    const dvol = quote.avgDollarVolume ?? quote.dollarVolume ?? 0;
+    const dvol = quote.avgDollarVolume ?? quote.price * quote.avgVolume10D;
     if (dvol < liquidityFloor) return false;
   }
   return true;
