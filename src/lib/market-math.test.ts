@@ -38,21 +38,22 @@ describe("median", () => {
 
 describe("passesEligibility", () => {
   it("enforces all 6 base scanner rules plus UI liquidity floors", () => {
-    const liquid = makeQuote({ ticker: "NVDA", avgDollarVolume: 600_000_000 });
-    const mid = makeQuote({ ticker: "IONQ", avgDollarVolume: 80_000_000 });
+    const liquid = makeQuote({ ticker: "NVDA", avgVolume30D: 6_000_000, avgDollarVolume: 600_000_000 });
+    const mid = makeQuote({ ticker: "IONQ", avgVolume30D: 800_000, avgDollarVolume: 80_000_000 });
     const lowPrice = makeQuote({ ticker: "PENNY", price: 4.5 });
     const lowVol10D = makeQuote({ ticker: "THIN", avgVolume10D: 400_000 });
-    const lowWeekDvol = makeQuote({
+    const lowMonthDvol = makeQuote({
       ticker: "QUIET",
-      price: 10,
-      avgVolume10D: 600_000,
-      avgDollarVolume: 6_000_000,
-      weekDollarVolume: 30_000_000,
+      price: 20,
+      avgVolume10D: 1_000_000,
+      avgVolume30D: 1_000_000,
+      avgDollarVolume: 20_000_000,
     });
     const mondayMorningReset = makeQuote({
       ticker: "LEN",
       price: 150,
       avgVolume10D: 1_500_000,
+      avgVolume30D: 1_500_000,
       avgDollarVolume: 225_000_000,
       weekDollarVolume: 2_000_000,
     });
@@ -64,7 +65,7 @@ describe("passesEligibility", () => {
     expect(passesEligibility(mid, 100_000_000)).toBe(false);
     expect(passesEligibility(lowPrice, 0)).toBe(false);
     expect(passesEligibility(lowVol10D, 0)).toBe(false);
-    expect(passesEligibility(lowWeekDvol, 0)).toBe(false);
+    expect(passesEligibility(lowMonthDvol, 0)).toBe(false);
     expect(passesEligibility(mondayMorningReset, 0)).toBe(true);
     expect(passesEligibility(otcStock, 0)).toBe(false);
   });

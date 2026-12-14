@@ -12,7 +12,8 @@ import type {
 export const BASE_MARKET_CAP_FLOOR = 100_000_000;
 export const BASE_PRICE_FLOOR = 5;
 export const BASE_AVG_VOL_10D_FLOOR = 500_000;
-export const BASE_WEEK_DOLLAR_VOL_FLOOR = 50_000_000;
+export const BASE_MONTH_DOLLAR_VOL_FLOOR = 1_000_000_000;
+export const TRADING_DAYS_PER_MONTH = 21;
 export const ALLOWED_EXCHANGES = new Set(["NYSE", "NASDAQ"]);
 
 export function median(values: number[]): number | null {
@@ -46,14 +47,14 @@ export function passesEligibility(quote: StockQuote, liquidityFloor: LiquidityFl
   if (!ALLOWED_EXCHANGES.has(quote.exchange)) return false;
   if (quote.marketCap === null || quote.marketCap < BASE_MARKET_CAP_FLOOR) return false;
   if (quote.avgVolume10D === null || quote.avgVolume10D <= BASE_AVG_VOL_10D_FLOOR) return false;
-  const rollingWeekDvol =
-    quote.avgDollarVolume !== null
-      ? quote.avgDollarVolume * 5
-      : quote.price * quote.avgVolume10D * 5;
-  if (rollingWeekDvol <= BASE_WEEK_DOLLAR_VOL_FLOOR) return false;
+  const dailyAvgDvol =
+    quote.avgVolume30D !== null
+      ? quote.price * quote.avgVolume30D
+      : quote.avgDollarVolume ?? quote.price * quote.avgVolume10D;
+  const rollingMonthDvol = dailyAvgDvol * TRADING_DAYS_PER_MONTH;
+  if (rollingMonthDvol <= BASE_MONTH_DOLLAR_VOL_FLOOR) return false;
   if (liquidityFloor > 0) {
-    const dvol = quote.avgDollarVolume ?? quote.price * quote.avgVolume10D;
-    if (dvol < liquidityFloor) return false;
+    if (dailyAvgDvol < liquidityFloor) return false;
   }
   return true;
 }
